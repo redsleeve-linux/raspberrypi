@@ -1,16 +1,17 @@
-%global commit_firmware_long 8afbe608658d2ad0093df191afb6135d6a8326bc
-%global commit_linux_long    5341e6a36944546b4edf717d5a116ebdfb997743
+%global commit_firmware_long 8fce67a9ec5668fb8d42d215c9ec4c199340bf41
+%global commit_linux_long    a72a0085aeac23ac8aa76c90c476e20626046ea7
 
-%define Arch arm
-%define local_version v7l
+%define Arch arm64
+%define local_version v8
+%define _binaries_in_noarch_packages_terminate_build 0
 %define extra_version 1
 
-%undefine _debugsource_packages
 %global debug_package %{nil}
 
 Name:           raspberrypi4
-Version:        6.12.67
+Version:        6.18.29
 Release:        %{local_version}.%{extra_version}%{?dist}
+BuildArch:      noarch
 Summary:        Specific kernel and bootcode for Raspberry Pi
 
 License:        GPLv2
@@ -73,18 +74,18 @@ perl -p -i -e "s/^EXTRAVERSION.*/EXTRAVERSION = -%{release}/" Makefile
 perl -p -i -e "s/^CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION=/" arch/%{Arch}/configs/bcm2711_defconfig
 
 %build
-export KERNEL=kernel7l
+export KERNEL=kernel8
 make bcm2711_defconfig
-make %{?_smp_mflags} zImage modules dtbs
+make %{?_smp_mflags} Image.gz modules dtbs
 
 %install
 # kernel
-mkdir -p %{buildroot}/boot/
+mkdir -p %{buildroot}/boot/overlays
 cp -p -v COPYING %{buildroot}/boot/COPYING.linux-6.6
 mkdir -p %{buildroot}/usr/share/%{name}-kernel/%{version}-%{release}/boot
 make INSTALL_DTBS_PATH=%{buildroot}/usr/share/%{name}-kernel/%{version}-%{release}/boot dtbs_install
 cp -p -v arch/%{Arch}/boot/dts/overlays/README %{buildroot}/usr/share/%{name}-kernel/%{version}-%{release}/boot/overlays
-cp -p -v arch/%{Arch}/boot/zImage %{buildroot}/boot/kernel-%{version}-%{release}.img
+cp -p -v arch/%{Arch}/boot/Image.gz %{buildroot}/boot/kernel-%{version}-%{release}.img
 make INSTALL_MOD_PATH=%{buildroot} modules_install
 
 # kernel-devel
@@ -128,10 +129,12 @@ tar -xf %{_sourcedir}/%{commit_firmware_long}.tar.gz \
     --strip-components=1
 popd
 
+rm %{buildroot}$DevelDir/scripts/kernel-doc
 pathfix.py -pni "%{__python3} %{py3_shbang_opts}" %{buildroot}$DevelDir/scripts/* %{buildroot}$DevelDir/scripts/clang-tools/*
 
 %files kernel
 %defattr(-,root,root,-)
+/boot/overlays
 /lib/modules/%{version}-%{release}
 /usr/share/%{name}-kernel/%{version}-%{release}
 /usr/share/%{name}-kernel/%{version}-%{release}/boot
@@ -140,12 +143,14 @@ pathfix.py -pni "%{__python3} %{py3_shbang_opts}" %{buildroot}$DevelDir/scripts/
 
 
 %posttrans kernel
-cp -a /boot/kernel-%{version}-%{release}.img /boot/kernel7l.img
-cp -a /usr/share/%{name}-kernel/%{version}-%{release}/boot/* /boot/
+cp -a /boot/kernel-%{version}-%{release}.img /boot/kernel8.img
+cp -a /usr/share/%{name}-kernel/%{version}-%{release}/boot/broadcom/* /boot/
+cp -a /usr/share/%{name}-kernel/%{version}-%{release}/boot/overlays/* /boot/overlays
 
 %postun kernel
-cp $(ls -1 /boot/kernel-*-*|sort -V|tail -1) /boot/kernel7l.img
-cp $(ls -1d /usr/share/%{name}-kernel/*-*/|sort -V|tail -1)/boot/* /boot/
+cp $(ls -1 /boot/kernel-*-*|sort -V|tail -1) /boot/kernel8.img
+cp $(ls -1d /usr/share/%{name}-kernel/*-*/|sort -V|tail -1)/boot/broadcom/* /boot/
+cp $(ls -1d /usr/share/%{name}-kernel/*-*/|sort -V|tail -1)/boot/overlays/* /boot/overlays
 
 
 %files kernel-devel
@@ -161,6 +166,10 @@ cp $(ls -1d /usr/share/%{name}-kernel/*-*/|sort -V|tail -1)/boot/* /boot/
 %doc /boot/LICENCE.broadcom
 
 %changelog
+* Sun May 17 2026 Jacco Ligthart <jacco@redsleeve.org> - 6.18.29-v7l.1.el9
+- update to version 6.18.29
+- moved to 64 bit kernel
+
 * Wed Feb 04 2026 Jacco Ligthart <jacco@redsleeve.org> - 6.12.67-v7l.1.el9
 - update to version 6.12.67
 

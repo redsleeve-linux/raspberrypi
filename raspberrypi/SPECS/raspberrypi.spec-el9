@@ -1,5 +1,5 @@
-%global commit_firmware_long 8afbe608658d2ad0093df191afb6135d6a8326bc
-%global commit_linux_long    5341e6a36944546b4edf717d5a116ebdfb997743
+%global commit_firmware_long 8fce67a9ec5668fb8d42d215c9ec4c199340bf41
+%global commit_linux_long    a72a0085aeac23ac8aa76c90c476e20626046ea7
 
 %define Arch arm
 %define extra_version 1
@@ -8,7 +8,7 @@
 %global debug_package %{nil}
 
 Name:           raspberrypi
-Version:        6.12.67
+Version:        6.18.29
 Release:        %{extra_version}%{?dist}
 Summary:        Specific kernel and bootcode for Raspberry Pi
 
@@ -128,6 +128,7 @@ tar -xf %{_sourcedir}/%{commit_firmware_long}.tar.gz \
 rm boot/start4* boot/fixup4*
 popd
 
+rm %{buildroot}$DevelDir/scripts/kernel-doc
 pathfix.py -pni "%{__python3} %{py3_shbang_opts}" %{buildroot}$DevelDir/scripts/* %{buildroot}$DevelDir/scripts/clang-tools/*
 
 %files kernel
@@ -161,6 +162,9 @@ cp $(ls -1d /usr/share/%{name}-kernel/*-*/|sort -V|tail -1)/boot/* /boot/
 %doc /boot/LICENCE.broadcom
 
 %changelog
+* Sun May 17 2026 Jacco Ligthart <jacco@redsleeve.org> - 6.18.29-1.el9
+- update to version 6.18.29
+
 * Wed Feb 04 2026 Jacco Ligthart <jacco@redsleeve.org> - 6.12.67-1.el9
 - update to version 6.12.67
 

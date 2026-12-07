@@ -1,5 +1,5 @@
---- a/arch/arm64/configs/bcm2711_defconfig	2026-01-30 10:33:40.000000000 +0100
-+++ b/arch/arm64/configs/bcm2711_defconfig	2026-02-05 05:36:21.507814808 +0100
+--- a/arch/arm64/configs/bcm2712_defconfig	2026-01-30 10:33:40.000000000 +0100
++++ b/arch/arm64/configs/bcm2712_defconfig	2026-02-05 05:36:21.507814808 +0100
 @@ -1724,8 +1724,10 @@
  CONFIG_UNICODE=m
  CONFIG_KEY_DH_OPERATIONS=y
@@ -10,5 +10,5 @@
 -CONFIG_LSM=""
 +CONFIG_LSM="lockdown,yama,integrity,selinux,bpf"
  CONFIG_CRYPTO_USER=m
+ CONFIG_CRYPTO_NULL=m
  CONFIG_CRYPTO_CRYPTD=m
- CONFIG_CRYPTO_AES=m

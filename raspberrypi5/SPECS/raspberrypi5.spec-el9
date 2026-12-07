@@ -1,15 +1,15 @@
-%global commit_firmware_long 8afbe608658d2ad0093df191afb6135d6a8326bc
-%global commit_linux_long    5341e6a36944546b4edf717d5a116ebdfb997743
+%global commit_firmware_long 8fce67a9ec5668fb8d42d215c9ec4c199340bf41
+%global commit_linux_long    a72a0085aeac23ac8aa76c90c476e20626046ea7
 
 %define Arch arm64
 %define local_version v8
 %define _binaries_in_noarch_packages_terminate_build 0
-%define extra_version 1
+%define extra_version 2
 
 %global debug_package %{nil}
 
 Name:           raspberrypi5
-Version:        6.12.67
+Version:        6.18.29
 Release:        %{local_version}.%{extra_version}%{?dist}
 BuildArch:      noarch
 Summary:        Specific kernel and bootcode for Raspberry Pi
@@ -29,7 +29,8 @@ BuildRequires: openssl-devel
 BuildRequires: python3-devel /usr/bin/pathfix.py
 
 # Compile with SELinux but disable per default
-Patch0:         bcm2711_selinux_config.patch
+Patch0:         bcm2712_selinux_config.patch
+Patch1:         bcm2712_4k_pages_config.patch
 
 %description
 Specific kernel and bootcode for Raspberry Pi
@@ -70,13 +71,14 @@ including the kernel bootloader.
 %prep
 %setup -q -n linux-%{commit_linux_long}
 %patch0 -p1
+%patch1 -p1
 perl -p -i -e "s/^EXTRAVERSION.*/EXTRAVERSION = -%{release}/" Makefile
-perl -p -i -e "s/^CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION=/" arch/%{Arch}/configs/bcm2711_defconfig
+perl -p -i -e "s/^CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION=/" arch/%{Arch}/configs/bcm2712_defconfig
 
 %build
 export KERNEL=kernel8
-make bcm2711_defconfig
-make %{?_smp_mflags} Image modules dtbs
+make bcm2712_defconfig
+make %{?_smp_mflags} Image.gz modules dtbs
 
 %install
 # kernel
@@ -85,7 +87,7 @@ cp -p -v COPYING %{buildroot}/boot/COPYING.linux-6.6
 mkdir -p %{buildroot}/usr/share/%{name}-kernel/%{version}-%{release}/boot
 make INSTALL_DTBS_PATH=%{buildroot}/usr/share/%{name}-kernel/%{version}-%{release}/boot dtbs_install
 cp -p -v arch/%{Arch}/boot/dts/overlays/README %{buildroot}/usr/share/%{name}-kernel/%{version}-%{release}/boot/overlays
-cp -p -v arch/%{Arch}/boot/Image %{buildroot}/boot/kernel-%{version}-%{release}.img
+cp -p -v arch/%{Arch}/boot/Image.gz %{buildroot}/boot/kernel-%{version}-%{release}.img
 make INSTALL_MOD_PATH=%{buildroot} modules_install
 
 # kernel-devel
@@ -112,8 +114,8 @@ rm -f %{buildroot}$DevelDir/scripts/*.o
 rm -f %{buildroot}$DevelDir/scripts/*/*.o
 cp -a --parents arch/%{Arch}/include %{buildroot}$DevelDir
 # include the machine specific headers for ARM variants, if available.
-if [ -d arch/%{Arch}/mach-bcm2711/include ]; then
-  cp -a --parents arch/%{Arch}/mach-bcm2711/include %{buildroot}$DevelDir
+if [ -d arch/%{Arch}/mach-bcm2712/include ]; then
+  cp -a --parents arch/%{Arch}/mach-bcm2712/include %{buildroot}$DevelDir
 fi
 cp include/generated/uapi/linux/version.h %{buildroot}$DevelDir/include/linux
 touch -r %{buildroot}$DevelDir/Makefile %{buildroot}$DevelDir/include/linux/version.h
@@ -129,6 +131,7 @@ tar -xf %{_sourcedir}/%{commit_firmware_long}.tar.gz \
     --strip-components=1
 popd
 
+rm %{buildroot}$DevelDir/scripts/kernel-doc
 pathfix.py -pni "%{__python3} %{py3_shbang_opts}" %{buildroot}$DevelDir/scripts/* %{buildroot}$DevelDir/scripts/clang-tools/*
 
 %files kernel
@@ -165,6 +168,12 @@ cp $(ls -1d /usr/share/%{name}-kernel/*-*/|sort -V|tail -1)/boot/overlays/* /boo
 %doc /boot/LICENCE.broadcom
 
 %changelog
+* Sun Jun 07 2026 Jacco Ligthart <jacco@redsleeve.org> - 6.18.29-v8.2.el9
+- changed default config to 4k pages for better arm32 compatibility
+
+* Sun May 17 2026 Jacco Ligthart <jacco@redsleeve.org> - 6.18.29-v8.1.el9
+- update to version 6.18.29
+
 * Wed Feb 04 2026 Jacco Ligthart <jacco@redsleeve.org> - 6.12.67-v8.1.el9
 - update to version 6.12.67
 
